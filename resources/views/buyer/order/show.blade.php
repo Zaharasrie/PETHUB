@@ -241,8 +241,8 @@
                                 </h4>
 
                                 <h4 class="font-weight-normal">
-                                    Barangay: {{ $order->user->barangay->name }}
-                                </h4>
+    Barangay: {{ optional($order->user->barangay)->name ?? 'N/A' }}
+</h4>
 
                                 <h4 class="font-weight-normal">
                                     Contact: {{ $order->user->contact }}
@@ -379,7 +379,7 @@
                     <div class="col-md-12">
                         @if ($order->has_been_received_by_buyer && !isRatedByAuthUser(auth()->id(), $order->pet->user_id, $order->id))
                             <div class="card card-body mt-3">
-                                <form action="{{ route('buyer.ratings.store', $order) }}" method="POST" id="rate_form">
+                               <form action="{{ route('buyer.ratings.store') }}" method="POST" id="rate_form">
                                     @csrf
                                     <h3 class="font-weight-normal">Rate
                                         {{ $order->pet->user->full_name }}

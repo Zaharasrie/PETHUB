@@ -72,7 +72,7 @@ class UserController extends Controller
         //dd($request->validated());
         $user->update($request->validated());
 
-        Mail::to($user)->send(new AccountUpdate(user: $user, request: $request->validated()));  // email user
+    //  Mail::to($user)->send(new AccountUpdate(user: $user, request: $request->validated()));  // email user
 
         return to_route('admin.users.index')->with(['success' => 'Account Updated Successfully']);
     }

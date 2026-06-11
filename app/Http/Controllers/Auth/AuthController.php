@@ -28,30 +28,67 @@ class AuthController extends Controller
         ]);
     }
 
-    public function attemptLogin(Request $request)
+ public function attemptLogin(Request $request)
+{
+    $credentials = $request->only('email', 'password');
+
+    $accountType = $request->account_type;
+
+    $user = User::where('email', $request->email)->first();
+
+    if (!$user)
     {
-        // redirect to desired page by specific role allowed by GATE
-        $credentials = $request->only('email', 'password');
-            
-        if (!Auth::attempt($credentials + ['is_activated' => true])) 
-        {
-            $request->session()->flush();
-            
-            return redirect('/login')->with('warning', 'The Username / Password do not match');
-        } 
-
-        Auth::logoutOtherDevices($request->password); // Log in the user and invalidate other sessions
-
-        $request->session()->regenerate();
-
-        $this->log_activity(model: auth()->user(), event:'login', model_name: 'Account', model_property_name: auth()->user()->name, conjunction:'an');
-
-        return match (auth()->user()->role->name) {
-            'admin' => to_route('admin.dashboard.index'),
-            'seller' => to_route('seller.pets.index'),
-            'buyer' => to_route('buyer.pets.index'),
-        };
+        return redirect('/login')
+            ->with('warning', 'The Username / Password do not match');
     }
+
+    // Semak pilihan Customer/Admin
+
+    if ($accountType == 'admin' && $user->role->name != 'admin')
+    {
+        return back()->with(
+            'warning',
+            'This account is not registered as Admin.'
+        );
+    }
+
+    if ($accountType == 'buyer' && $user->role->name != 'buyer')
+    {
+        return back()->with(
+            'warning',
+            'This account is not registered as Customer.'
+        );
+    }
+
+    // Login biasa
+
+    if (!Auth::attempt($credentials + ['is_activated' => true]))
+    {
+        $request->session()->flush();
+
+        return redirect('/login')
+            ->with('warning', 'The Username / Password do not match');
+    }
+
+    Auth::logoutOtherDevices($request->password);
+
+    $request->session()->regenerate();
+
+    $this->log_activity(
+        model: auth()->user(),
+        event:'login',
+        model_name: 'Account',
+        model_property_name: auth()->user()->name,
+        conjunction:'an'
+    );
+
+    return match (auth()->user()->role->name) {
+        'admin'  => to_route('admin.dashboard.index'),
+        'seller' => to_route('seller.pets.index'),
+        'buyer'  => to_route('buyer.pets.index'),
+        default  => to_route('home'),
+    };
+}
 
     public function attemptRegister(AuthRequest $request)
     {
@@ -65,7 +102,16 @@ class AuthController extends Controller
 
         $email_verification_route = route('auth.email_verification', $user->verification_token);  
 
-        Mail::to($user)->send(new SendEmailVerification(user: $user, email_verification_route: $email_verification_route));  // send email verification
+        try {
+    Mail::to($user)->send(
+        new SendEmailVerification(
+            user: $user,
+            email_verification_route: $email_verification_route
+        )
+    );
+} catch (\Exception $e) {
+    dd($e->getMessage());
+} // send email verification
  
         return back()->with(['success' => 'Registration submitted successfully. A fresh verification link has been sent to your email address. Verify first your email address to complete your registration.']);
     }

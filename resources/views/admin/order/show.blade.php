@@ -117,8 +117,8 @@
                                     </h4>
 
                                     <h4 class="font-weight-normal">
-                                        Barangay: {{ $order->user->barangay->name }}
-                                    </h4>
+    Barangay: {{ optional($order->user->barangay)->name ?? 'N/A' }}
+</h4>
 
                                     <h4 class="font-weight-normal">
                                         Contact: {{ $order->contact }}
